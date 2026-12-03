@@ -3477,6 +3477,22 @@ export const register: Register = on => {
     return { text: [builtin?.text, `Peer2Peer:\n${ours}`].filter(Boolean).join('\n\n'), ...(builtin?.context ? { context: builtin.context } : {}) }
   }).catch(($, e, next) => next(e))
 
+  // The built-in /list-agents builds its listing without the ListAgents tool, so the tool hook
+  // above never sees it: append the same Peer2Peer section here.
+  on('command.run', { command: 'list-agents' }, async ($, e, next) => {
+    const S = await bindSess($, 'hook')
+    if (!S || !isLive(S.run)) return next(e)
+    const builtin = await next(e)
+    // Peers are read only after the built-in has run: a failure here keeps its listing as it is (and never
+    // runs it twice through the catch below). The section is ListAgents' own, so peer text is shown inert.
+    const section = await refreshPeers(S, $)
+      .then(listed => groupedSection(listed, socialOf(S.friendsInfo, S.circleList)))
+      .catch(() => '')
+    if (section === '') return builtin
+
+    return { ...builtin, text: builtin.text ? `${builtin.text}${section}` : section.replace(/^\n/, '') }
+  }).catch(($, e, next) => next(e))
+
   on('command.describe', { command: 'peers' }, async ($, e, next) => {
     const S = await bindSess($, 'hook')
     if (!S) return next(e)

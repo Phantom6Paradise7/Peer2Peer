@@ -2,6 +2,16 @@
 
 All five npm packages (`@peer2peer/core`, `relay`, `codex-bridge`, `cli` and `ext-ix`) and the Claude Code mod are released together and always carry the same version. [docs/releasing.md](docs/releasing.md) describes how a release is made.
 
+## Unreleased
+
+### Features
+
+- **The doctor links a failing check to the docs that explain it (#18, #32; thanks to Sarbajit Sengupta).** Under a ✗ or ? check, `p2p doctor` prints `see: <url>` (dimmed, like the fix), and `--json` adds `checks[].docs` with the same link; nothing else in the JSON changes. `/peers doctor` in the Claude Code mod shows it too. The links come from a fixed table of this repository's docs, keyed by the check's id or its family (`relay:`, `shared:`, …), so nothing a peer or a relay sends can become part of one, and the mod shows only links into this repository; checks that no section explains have none. A test checks that every anchor exists and that every check id the doctor emits is either mapped or deliberately left out.
+
+### Fixes
+
+- **The Claude Code mod: `/list-agents` shows the Peer2Peer section too (#46).** The built-in command builds its listing without the ListAgents tool, so peers were missing from it. A `command.run` hook now appends the same grouped section ListAgents gets, with peers' names, labels and summaries shown inert the same way. Without a live Peer2Peer session the built-in output is unchanged, and when listing peers fails it keeps its listing (followed by the last peers known), never running twice.
+
 ## 0.1.5
 
 A security release. `ws` is updated to fix a memory-exhaustion DoS that any client could aim at a relay (and a relay at a client). Also in it: a Codex bridge race that could hold every message, circle joins after an unblock, and a faster, harder-to-flood relay. Nothing changes on the wire. One clarification: when a send breaks a rate limit and is also malformed, a relay may now answer `rate-limited` (or `undeliverable`) instead of `bad-envelope` (see docs/protocol.md, review log R-L1). 0.1.5 clients interoperate in both directions with 0.1.4 and 0.1.3, which the cross-version matrix checks.
